@@ -62,7 +62,7 @@ $taskService = new TaskService($taskRepository, $string_validator);
 $taskController = new TaskController($taskService, $json_body_reader);
 
 $userRepository = new UserRepository($pdo);
-$userService = new UserService($userRepository);
+$userService = new UserService($userRepository, $string_validator);
 $userController = new UserController($userService, $json_body_reader);
 
 
