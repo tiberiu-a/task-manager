@@ -9,6 +9,7 @@ use App\Repository\TaskRepository;
 use App\Repository\UserRepository;
 use App\Service\TaskService;
 use App\Service\UserService;
+use App\Validation\StringValidator;
 
 // Do not accept sessions that do not originate from the server
 ini_set('session.use_strict_mode', 1);
@@ -54,9 +55,10 @@ $db = new Database();
 $pdo = $db->getConnection();
 $matches = array();
 $json_body_reader = new JsonBodyReader();
+$string_validator = new StringValidator();
 
 $taskRepository = new TaskRepository($pdo);
-$taskService = new TaskService($taskRepository);
+$taskService = new TaskService($taskRepository, $string_validator);
 $taskController = new TaskController($taskService, $json_body_reader);
 
 $userRepository = new UserRepository($pdo);

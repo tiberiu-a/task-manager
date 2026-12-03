@@ -4,32 +4,35 @@ namespace App\Service;
 
 use App\Exception\TaskNotFoundException;
 use App\Repository\TaskRepository;
+use App\Validation\StringValidator;
 use InvalidArgumentException;
 
 class TaskService
 {
-    private TaskRepository $taskRepository;
+    private TaskRepository $task_repository;
+    private StringValidator $string_validator;
 
-    public function __construct(TaskRepository $taskRepository)
+    public function __construct(TaskRepository $task_repository, StringValidator $string_validator)
     {
-        $this->taskRepository = $taskRepository;
+        $this->task_repository = $task_repository;
+        $this->string_validator = $string_validator;
     }
 
     public function createTask(int $user_id, array $data): int
     {
         $this->assertHasAValidTitle($data);
 
-        return $this->taskRepository->create($user_id, $data);
+        return $this->task_repository->create($user_id, $data);
     }
 
     public function listTasks(int $user_id): array
     {
-        return $this->taskRepository->findAll($user_id);
+        return $this->task_repository->findAll($user_id);
     }
 
     public function getTask(int $task_id, int $user_id): array
     {
-        $task = $this->taskRepository->findById($task_id, $user_id);
+        $task = $this->task_repository->findById($task_id, $user_id);
 
         if ($task === null) {
             throw new TaskNotFoundException("The task with id $task_id does not exist");
@@ -41,18 +44,18 @@ class TaskService
     public function updateTask(int $task_id, int $user_id, array $data): void
     {
 
-        if ($this->taskRepository->findById($task_id, $user_id) === null) {
+        if ($this->task_repository->findById($task_id, $user_id) === null) {
             throw new TaskNotFoundException("The task with id $task_id does not exist");
         }
 
         $this->assertHasAValidTitle($data);
 
-        $this->taskRepository->update($task_id, $user_id,  $data);
+        $this->task_repository->update($task_id, $user_id,  $data);
     }
 
     public function deleteTask(int $task_id, int $user_id): void
     {
-        if ($this->taskRepository->delete($task_id, $user_id) === false) {
+        if ($this->task_repository->delete($task_id, $user_id) === false) {
             throw new TaskNotFoundException("The task with id $task_id does not exist");
         }
     }
@@ -63,19 +66,22 @@ class TaskService
             throw new InvalidArgumentException("You can't have a task with an empty title");
         }
 
-        if (gettype($data['title']) !== 'string')  {
-            throw new InvalidArgumentException("Task title is of the wrong type");
-        }
+        $this->string_validator->assertIsString(
+            $data['title'], 
+            "Task title is of the wrong type"
+        );
 
-        if (trim($data['title']) === "") {
-            throw new InvalidArgumentException("You can't have a task with an empty title");
-        }
-
+        $this->string_validator->assertNotBlank(
+            $data['title'], 
+            "You can't have a task with an empty title"
+        );
+        
         // The limit is based on the maximum value in the database that a VARCHAR can hold
         $max_char_title = 255;
-
-        if (mb_strlen($data['title']) > $max_char_title) {
-            throw new InvalidArgumentException("The task title can't be more than {$max_char_title} characters long");
-        }
+        $this->string_validator->assertMaxLength(
+            $data['title'], 
+            $max_char_title, 
+            "The task title can't be more than {$max_char_title} characters long"
+        );        
     }    
 }

@@ -5,6 +5,7 @@ namespace Tests\Service;
 use App\Repository\TaskRepository;
 use App\Service\TaskService;
 use App\Exception\TaskNotFoundException;
+use App\Validation\StringValidator;
 use InvalidArgumentException;
 use Override;
 use PHPUnit\Framework\TestCase;
@@ -14,12 +15,14 @@ class TaskServiceTest extends TestCase
 {
     private TaskRepository&Stub $repository;
     private TaskService $service;
+    private StringValidator $string_validator;
 
     #[Override]
     protected function setUp(): void
     {
         $this->repository = $this->createStub(TaskRepository::class);
-        $this->service = new TaskService($this->repository);
+        $this->string_validator = new StringValidator();
+        $this->service = new TaskService($this->repository, $this->string_validator);
     }
 
     public function testCreateTaskRejectsEmptyTitle(): void
@@ -89,7 +92,7 @@ class TaskServiceTest extends TestCase
     public function testCreateTaskPassesTheLoggedInUserAsCreator(): void
     {
         $repository = $this->createMock(TaskRepository::class);
-        $service = new TaskService($repository);
+        $service = new TaskService($repository, $this->string_validator);
 
         $data = [
             'title' => 'Test',
@@ -106,7 +109,7 @@ class TaskServiceTest extends TestCase
     public function testGetTaskReturnsTheTaskFoundForTheUser(): void
     {
         $repository = $this->createMock(TaskRepository::class);
-        $service = new TaskService($repository);
+        $service = new TaskService($repository, $this->string_validator);
 
         $data = [
             'id' => 5,
@@ -136,7 +139,7 @@ class TaskServiceTest extends TestCase
     public function testUpdateTaskUpdatesTheTaskFoundForTheUser(): void
     {
         $repository = $this->createMock(TaskRepository::class);
-        $service = new TaskService($repository);
+        $service = new TaskService($repository, $this->string_validator);
 
         $data = [
             'id' => 5,
@@ -185,7 +188,7 @@ class TaskServiceTest extends TestCase
 
         $repository->method('findById')->willReturn(null);
 
-        $service = new TaskService($repository);
+        $service = new TaskService($repository, $this->string_validator);
 
         $repository->expects($this->never())->method('update');
 
@@ -197,7 +200,7 @@ class TaskServiceTest extends TestCase
     public function testDeleteTaskThrowsWhenNoTaskIsFoundForTheUser(): void
     {
         $repository = $this->createMock(TaskRepository::class);
-        $service = new TaskService($repository);
+        $service = new TaskService($repository, $this->string_validator);
 
         $repository->method('delete')->willReturn(false);
 
@@ -213,7 +216,7 @@ class TaskServiceTest extends TestCase
     public function testDeleteTaskDeletesTheTaskFoundForTheUser(): void
     {
         $repository = $this->createMock(TaskRepository::class);
-        $service = new TaskService($repository);
+        $service = new TaskService($repository, $this->string_validator);
 
         $repository->method('delete')->willReturn(true);
 
@@ -227,7 +230,7 @@ class TaskServiceTest extends TestCase
     public function testListTasksReturnsTheTasksFoundForTheUser(): void
     {
         $repository = $this->createMock(TaskRepository::class);
-        $service = new TaskService($repository);
+        $service = new TaskService($repository, $this->string_validator);
 
         $data = [
             [
