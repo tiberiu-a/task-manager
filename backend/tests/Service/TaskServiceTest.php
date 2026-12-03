@@ -8,6 +8,7 @@ use App\Exception\TaskNotFoundException;
 use App\Validation\StringValidator;
 use InvalidArgumentException;
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\MockObject\Stub;
 
@@ -49,33 +50,105 @@ class TaskServiceTest extends TestCase
         $this->service->createTask(5, ['title' => '         ']);
     }
 
-    public function testCreateTaskRejectsAnyTypeOtherThanStringTitle(): void
+    public static function invalidDataType(): array
+        {
+            return [
+                "integer" => [5],
+                "float" => [4.5],
+                "bool" => [true],
+                "array" => [array()]
+            ];
+        }
+
+        
+    #[DataProvider('invalidDataType')]
+    public function testCreateTaskRejectsTitleOfOtherTypeThanString(mixed $data): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage("Task title is of the wrong type");
 
-        $this->service->createTask(5, ['title' => []]);
+        $this->service->createTask(5, ['title' => $data]);
     }
 
     public function testCreateTaskRejectsTitleThatExceedsMaxChar(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage("The task title can't be more than 255 characters long");
+        $max_length = 255;
 
-        $title_string = str_repeat('ș', 256);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage("The task title can't be more than $max_length characters long");
+
+        $title_string = str_repeat('ș', $max_length + 1);
 
         $this->service->createTask(5, ['title' => $title_string]);
     }
 
-    public function testCreateTaskAcceptsMaxCharTitle(): void
+    public function testCreateTaskAcceptsTitleEqualToMaxChar(): void
     {
-        $this->repository->method('create')->willReturn(42);
-
         $title_string = str_repeat('ș', 255);
 
-        $result = $this->service->createTask(5, ['title' => $title_string]);
+        $this->expectNotToPerformAssertions();
 
-        $this->assertSame(42, $result);
+        $this->service->createTask(5, ['title' => $title_string]);
+    }
+
+    #[DataProvider('invalidDataType')]
+    public function testCreateTaskRejectsDescriptionOfOtherTypeThanString(mixed $data): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage("Task description is of the wrong type");
+
+        $this->service->createTask(5, ['title' => 'Test', 'description' => $data]);
+    }
+
+    public function testCreateTaskRejectsDescriptionThatExceedsMaxChar(): void
+    {
+        $max_length = 15000;
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage("The task description can't be more than $max_length characters long");
+
+        $description_string = str_repeat('ș', $max_length + 1);
+
+        $this->service->createTask(5, ['title' => 'Test', 'description' => $description_string]);
+    }
+
+    public function testCreateTaskAcceptsDescriptionEqualToMaxChar(): void
+    {
+        $max_length = 15000;        
+
+        $description_string = str_repeat('ș', $max_length);
+
+        $this->expectNotToPerformAssertions();
+
+        $this->service->createTask(5, ['title' => 'Test', 'description' => $description_string]);
+    }
+
+    public function testCreateTaskAcceptsTaskWithoutDescription(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        $this->service->createTask(5, ['title' => 'Test']);
+    }
+
+    #[DataProvider('invalidDataType')]
+    public function testUpdateTaskRejectsDescriptionOfOtherTypeThanString(mixed $data): void
+    {
+        $repository = $this->createMock(TaskRepository::class);
+        $service = new TaskService($repository, $this->string_validator);
+
+        $data = [
+            'id' => 5,
+            'title' => 'Test',
+        ];
+
+        $repository->expects($this->once())
+            ->method('findById')
+            ->willReturn($data);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage("Task description is of the wrong type");
+
+        $service->updateTask(1, 5, ['title' => 'Test', 'description' => $data]);
     }
 
     public function testCreateTaskReturnsTheNewId(): void
