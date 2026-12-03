@@ -22,6 +22,8 @@ class TaskService
     {
         $this->assertHasAValidTitle($data);
 
+        $this->assertHasAValidDescription($data);
+
         return $this->task_repository->create($user_id, $data);
     }
 
@@ -49,6 +51,8 @@ class TaskService
         }
 
         $this->assertHasAValidTitle($data);
+
+        $this->assertHasAValidDescription($data);
 
         $this->task_repository->update($task_id, $user_id,  $data);
     }
@@ -83,5 +87,25 @@ class TaskService
             $max_char_title, 
             "The task title can't be more than {$max_char_title} characters long"
         );        
-    }    
+    }
+    
+    private function assertHasAValidDescription(array $data): void
+    {
+        if (!isset($data['description'])) {
+            return;
+        }
+
+        $this->string_validator->assertIsString(
+            $data['description'], 
+            "Task description is of the wrong type"
+        );       
+        
+        // The limit is based on the maximum value in the database that a TEXT can hold
+        $max_char_description = 15000;
+        $this->string_validator->assertMaxLength(
+            $data['description'], 
+            $max_char_description, 
+            "The task description can't be more than {$max_char_description} characters long"
+        ); 
+    }
 }
