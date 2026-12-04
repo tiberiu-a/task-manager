@@ -18,7 +18,9 @@ services:
       - ./backend:/var/www/html
   
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: vite_dev
     ports:
       - "5173:5173"
     environment:
